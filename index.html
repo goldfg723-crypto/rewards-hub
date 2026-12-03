@@ -1946,7 +1946,22 @@
         maxInput.addEventListener('input', updateOwnerBudgetPreview);
         updateOwnerBudgetPreview();
       }
-    });
+    });async function issueCard(cardholderId = 'your_cardholder_id') {
+  const response = await fetch('/.netlify/functions/create-card', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ cardholderId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data;
+}
   </script>
 </body>
 </html>
