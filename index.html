@@ -482,3 +482,146 @@
 
           <div id="redeem-ref-box" class="flex flex-col sm:flex-row gap-2">
             <input id="friend-ref-input" type="text" placeholder="أدخل رمز الإحالة أو الرمز الترويجي (مثل VIP1000)..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus
+<script>
+  const STORAGE_KEY = 'mukaafaati_demo_state_v1';
+  const DAILY_REWARD = 150;
+  const WITHDRAW_GOAL = 5000;
+
+  let state = {
+    points: 0,
+    streakDay: 1,
+    lastCheckinDate: null,
+    history: []
+  };
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        state = { ...state, ...JSON.parse(saved) };
+      }
+    } catch (e) {
+      console.error('Error loading state:', e);
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error('Error saving state:', e);
+    }
+  }
+
+  function formatNumber(num) {
+    return Number(num || 0).toLocaleString('en-US');
+  }
+
+  function updateUI() {
+    const points = Number(state.points || 0);
+    const usd = (points / 1000).toFixed(2);
+    const percent = Math.min(100, Math.round((points / WITHDRAW_GOAL) * 100));
+    const remaining = Math.max(0, WITHDRAW_GOAL - points);
+
+    const headerPoints = document.getElementById('header-points');
+    const headerUsd = document.getElementById('header-usd');
+    const dashPoints = document.getElementById('dash-points');
+    const dashUsd = document.getElementById('dash-usd');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+    const streakBadge = document.getElementById('streak-badge');
+    const streakGrid = document.getElementById('streak-grid');
+    const checkinBtn = document.getElementById('daily-checkin-btn');
+
+    if (headerPoints) headerPoints.textContent = formatNumber(points);
+    if (headerUsd) headerUsd.textContent = `$${usd}`;
+    if (dashPoints) dashPoints.textContent = formatNumber(points);
+    if (dashUsd) dashUsd.textContent = `$${usd}`;
+    if (progressPercent) progressPercent.textContent = `${percent}%`;
+    if (progressBar) progressBar.style.width = `${percent}%`;
+    if (progressText) {
+      progressText.textContent = remaining > 0
+        ? `متبقي ${formatNumber(remaining)} نقطة للسحب الأول`
+        : 'تم بلوغ الحد الأدنى للسحب!';
+    }
+
+    const currentDay = Math.min(7, Math.max(1, Number(state.streakDay || 1)));
+    if (streakBadge) streakBadge.textContent = `اليوم ${currentDay} / 7`;
+
+    if (streakGrid) {
+      streakGrid.innerHTML = '';
+      for (let day = 1; day <= 7; day++) {
+        const isDone = day < currentDay;
+        const isToday = day === currentDay;
+        const box = document.createElement('div');
+        box.className = `py-2 px-1 rounded-xl text-[11px] font-bold border ${
+          isDone
+            ? 'bg-emerald-400/25 border-emerald-300/40 text-emerald-200'
+            : isToday
+            ? 'bg-amber-400 text-slate-950 border-amber-300'
+            : 'bg-white/5 border-white/10 text-indigo-200'
+        }`;
+        box.innerHTML = `<div>ي${day}</div><div class="text-[10px] opacity-80">+${DAILY_REWARD}</div>`;
+        streakGrid.appendChild(box);
+      }
+    }
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const alreadyClaimedToday = state.lastCheckinDate === todayKey;
+
+    if (checkinBtn) {
+      if (alreadyClaimedToday) {
+        checkinBtn.disabled = true;
+        checkinBtn.className = 'w-full py-3 px-4 rounded-xl bg-emerald-500/30 text-emerald-100 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-not-allowed border border-emerald-300/30';
+        checkinBtn.innerHTML = `<span>تم تسجيل الدخول اليوم ✓</span>`;
+      } else {
+        checkinBtn.disabled = false;
+        checkinBtn.className = 'w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-lg cursor-pointer';
+        checkinBtn.innerHTML = `<span>تسجيل الدخول اليومي (+${DAILY_REWARD} نقطة)</span>`;
+      }
+    }
+  }
+
+  function claimDailyCheckin() {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    if (state.lastCheckinDate === todayKey) {
+      alert('لقد قمت بتسجيل الدخول اليوم بالفعل!');
+      return;
+    }
+
+    const bonus = DAILY_REWARD * Math.min(7, Math.max(1, Number(state.streakDay || 1)));
+    state.points = Number(state.points || 0) + bonus;
+    state.lastCheckinDate = todayKey;
+    state.streakDay = state.streakDay >= 7 ? 1 : Number(state.streakDay || 1) + 1;
+    state.history.unshift({
+      title: 'مكافأة تسجيل الدخول اليومي',
+      points: `+${bonus}`,
+      date: new Date().toLocaleString('ar-EG')
+    });
+
+    saveState();
+    updateUI();
+    alert(`مبروك! حصلت على +${bonus} نقطة.`);
+  }
+
+  function resetDemoData() {
+    state = {
+      points: 0,
+      streakDay: 1,
+      lastCheckinDate: null,
+      history: []
+    };
+    localStorage.removeItem(STORAGE_KEY);
+    updateUI();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    updateUI();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+</script>
+</body>
